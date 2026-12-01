@@ -75,9 +75,7 @@ logs:
 # Enable Kubernetes event collection on the Cluster StatefulSet via
 # k8seventsreceiver. Supported with collector.type: otel-collector-contrib or
 # lm-otel.
-# logSourceId/logSourceName are optional in k8s mode. Events get a synthetic
-# filename so LogicMonitor log ingest can send them without a mandatory
-# logsource ID.
+# logSourceId/logSourceName are optional in k8s mode.
 events:
   enabled: false
   type: events
@@ -86,7 +84,7 @@ events:
   namespaces: [""]
   logSourceId: ""
   logSourceName: "k8s-events"
-  syntheticFilename: "/var/log/kubernetes/events.log"
+  syntheticFilename: "/var/log/kubernetes/events.log" # Deprecated: no longer sent in event metadata.
 
 # Enable OTLP trace ingestion on the Cluster StatefulSet.
 # Supported with collector.type: otel-collector-contrib or lm-otel. Applications
@@ -131,7 +129,9 @@ traces:
           min_value: 1
           max_value: 16
 
-# How cluster_name is attached to exported metrics (explicit vs cloud resourcedetection)
+# Cluster identity for all signals (explicit or cloud resource detection).
+# In cloudAuto mode, set fallbackClusterName if a detector cannot provide a
+# Kubernetes cluster name. The legacy cluster_name remains for compatibility.
 clusterIdentity:
   mode: explicit
   resourcedetection:
@@ -145,6 +145,9 @@ clusterIdentity:
 
 # Required when clusterIdentity.mode is explicit; optional when mode is cloudAuto
 clusterName: ""
+
+# Optional deployment environment, added to every signal as deployment.environment.name.
+environment: ""
 
 auth:
   bearerToken: ""

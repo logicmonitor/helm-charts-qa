@@ -1,5 +1,6 @@
 {{- if and .Values.clusterCollector.enabled (or .Values.ksm.url .Values.ksm.bundled.enabled) }}
 {{- $hasMetricsFilter := eq (include "lm-otel-container.filtering.hasMetricsFilter" .) "true" }}
+{{- $hasLogsFilter := eq (include "lm-otel-container.filtering.hasLogsFilter" .) "true" }}
 {{- $hasClusterPlatformMetrics := or .Values.collectorMetrics.enabled (and .Values.controlPlaneMonitoring.enabled .Values.controlPlaneMonitoring.components.controlPlane.enabled (or .Values.controlPlaneMonitoring.components.controlPlane.apiserver .Values.controlPlaneMonitoring.components.controlPlane.scheduler .Values.controlPlaneMonitoring.components.controlPlane.controllerManager .Values.controlPlaneMonitoring.components.controlPlane.etcd)) (and .Values.controlPlaneMonitoring.enabled .Values.controlPlaneMonitoring.components.coredns.enabled) (and .Values.controlPlaneMonitoring.enabled .Values.controlPlaneMonitoring.components.kubeProxy.enabled) }}
 {{- $hasTracesFilter := eq (include "lm-otel-container.filtering.hasTracesFilter" .) "true" }}
 {{- $isLmOtel := eq .Values.collector.type "lm-otel" }}
@@ -59,16 +60,23 @@ data:
         timeout: {{ .Values.clusterIdentity.resourcedetection.timeout }}
       transform/clusteridentity:
         error_mode: ignore
-        metric_statements:
+{{- range $signal := list "metric" "log" "trace" }}
+        {{ $signal }}_statements:
           - context: resource
             statements:
               - set(attributes["cluster_name"], attributes["aws.eks.cluster.arn"]) where attributes["cluster_name"] == nil and attributes["aws.eks.cluster.arn"] != nil
               - set(attributes["cluster_name"], attributes["azure.resourcegroup.name"]) where attributes["cluster_name"] == nil and attributes["azure.resourcegroup.name"] != nil
               - set(attributes["cluster_name"], attributes["k8s.cluster.name"]) where attributes["cluster_name"] == nil and attributes["k8s.cluster.name"] != nil
+              - set(attributes["k8s.cluster.name"], attributes["aws.eks.cluster.arn"]) where attributes["k8s.cluster.name"] == nil and attributes["aws.eks.cluster.arn"] != nil
+              - replace_pattern(attributes["k8s.cluster.name"], "^arn:[^:]+:eks:[^:]+:[^:]+:cluster/", "") where attributes["k8s.cluster.name"] != nil and attributes["aws.eks.cluster.arn"] == attributes["k8s.cluster.name"]
+{{- end }}
 {{- if .Values.clusterIdentity.fallbackClusterName }}
       resource/fallback:
         attributes:
           - key: cluster_name
+            value: ${env:LM_CLUSTER_FALLBACK}
+            action: insert
+          - key: k8s.cluster.name
             value: ${env:LM_CLUSTER_FALLBACK}
             action: insert
 {{- end }}
@@ -76,6 +84,9 @@ data:
       resource/cluster:
         attributes:
           - key: cluster_name
+            value: {{ .Values.clusterName | quote }}
+            action: upsert
+          - key: k8s.cluster.name
             value: {{ .Values.clusterName | quote }}
             action: upsert
 {{- end }}
@@ -87,6 +98,11 @@ data:
           - key: lm.collector.name
             value: "${env:CLUSTER_NAME}_cluster_${env:MY_POD_ORDINAL}"
             action: upsert
+{{- if .Values.environment }}
+          - key: deployment.environment.name
+            value: {{ .Values.environment | quote }}
+            action: upsert
+{{- end }}
 
       k8sattributes:
         auth_type: serviceAccount
@@ -316,12 +332,18 @@ data:
 {{- if eq .Values.clusterIdentity.mode "cloudAuto" }}
             - resourcedetection/cloud
             - transform/clusteridentity
+{{- if .Values.clusterIdentity.fallbackClusterName }}
+            - resource/fallback
+{{- end }}
 {{- else }}
             - resource/cluster
 {{- end }}
             - resource/collector
             - transform/lm_k8s_event_pod_attrs
             - k8sattributes
+{{- if $hasLogsFilter }}
+            - filter/main
+{{- end }}
             - transform/lm_k8s_events
           exporters:
 {{ include "lm-otel-container.logsExporters" . | nindent 12 }}
@@ -337,6 +359,7 @@ data:
 {{- end }}
 {{- if eq .Values.clusterIdentity.mode "cloudAuto" }}
             - resourcedetection/cloud
+            - transform/clusteridentity
 {{- if .Values.clusterIdentity.fallbackClusterName }}
             - resource/fallback
 {{- end }}

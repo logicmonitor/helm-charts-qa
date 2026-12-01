@@ -2,9 +2,8 @@
 LogicMonitor log/event ingest helpers.
 
 Both lmexporter and upstream logicmonitor exporter can send logs directly in
-k8s mode. The transforms below still add filename, filepath, logsource
-type/name, and LogicMonitor log metadata fields so LogicMonitor ingest receives
-consistent records. lmextension is lm-otel-only and loads install.yaml collector
+k8s mode. The transforms below add logsource and identity fields while removing
+file path fields from log records. lmextension is lm-otel-only and loads install.yaml collector
 metadata for fleet/log ingest behavior when islogsenabled is true.
 */}}
 
@@ -23,7 +22,19 @@ lmextension:
 {{- end }}
 
 {{/*
-Map filelog attributes to the fields LogicMonitor log ingest can use.
+Copy resource identity to log-record attributes after enrichment and filtering.
+The original resource attributes remain available to resource mapping.
+*/}}
+{{- define "lm-otel-container.logIdentityStatements" -}}
+{{- range $key := list "k8s.cluster.name" "deployment.environment.name" "k8s.namespace.name" "k8s.pod.name" "k8s.pod.uid" "k8s.container.name" "k8s.deployment.name" "k8s.statefulset.name" "k8s.daemonset.name" "k8s.job.name" "k8s.cronjob.name" }}
+{{- if not (and $.event (eq $key "k8s.container.name")) }}
+- set(attributes["{{ $key }}"], resource.attributes["{{ $key }}"]) where resource.attributes["{{ $key }}"] != nil
+{{- end }}
+{{- end }}
+{{- end }}
+
+{{/*
+Map filelog attributes to fields LogicMonitor log ingest can use.
 logSourceId is optional in k8s mode and is rendered only when explicitly
 configured.
 */}}
@@ -35,47 +46,12 @@ transform/lm_filelog:
       statements:
         - set(attributes["type"], {{ default "logs" .Values.logs.type | quote }})
         - set(attributes["logtype"], {{ default "container_logs" .Values.logs.logType | quote }})
-        - set(attributes["filename"], attributes["log.file.path"]) where attributes["filename"] == nil and attributes["log.file.path"] != nil
-        - set(attributes["filename"], attributes["log.file.name"]) where attributes["filename"] == nil and attributes["log.file.name"] != nil
-        - set(attributes["_filepath"], attributes["filename"]) where attributes["filename"] != nil
+        - delete_key(attributes, "log.file.path")
+        - delete_key(attributes, "log.file.name")
+        - delete_key(attributes, "filename")
+        - delete_key(attributes, "_filepath")
         - set(attributes["_lm.logsource_type"], "logfile")
-        - set(attributes["k8s_cluster_name"], resource.attributes["cluster_name"]) where resource.attributes["cluster_name"] != nil
-        - set(attributes["k8s_collector_name"], resource.attributes["lm.collector.name"]) where resource.attributes["lm.collector.name"] != nil
-        - set(attributes["k8s_service_name"], resource.attributes["service.name"]) where resource.attributes["service.name"] != nil
-        - set(attributes["k8s_app_name"], resource.attributes["kubernetes.label.app.kubernetes.io/name"]) where resource.attributes["kubernetes.label.app.kubernetes.io/name"] != nil
-        - set(attributes["k8s_app_version"], resource.attributes["kubernetes.label.app.kubernetes.io/version"]) where resource.attributes["kubernetes.label.app.kubernetes.io/version"] != nil
-        - set(attributes["k8s_app_instance"], resource.attributes["kubernetes.label.app.kubernetes.io/instance"]) where resource.attributes["kubernetes.label.app.kubernetes.io/instance"] != nil
-        - set(attributes["k8s_otel_name"], resource.attributes["kubernetes.label.opentelemetry.io/name"]) where resource.attributes["kubernetes.label.opentelemetry.io/name"] != nil
-        - set(attributes["k8s_app_component"], resource.attributes["kubernetes.label.app.kubernetes.io/component"]) where resource.attributes["kubernetes.label.app.kubernetes.io/component"] != nil
-        - set(attributes["k8s_app_part_of"], resource.attributes["kubernetes.label.app.kubernetes.io/part-of"]) where resource.attributes["kubernetes.label.app.kubernetes.io/part-of"] != nil
-        - set(attributes["k8s_app_managed_by"], resource.attributes["kubernetes.label.app.kubernetes.io/managed-by"]) where resource.attributes["kubernetes.label.app.kubernetes.io/managed-by"] != nil
-        - set(attributes["k8s_helm_chart"], resource.attributes["kubernetes.label.helm.sh/chart"]) where resource.attributes["kubernetes.label.helm.sh/chart"] != nil
-        - set(attributes["k8s_label_app"], resource.attributes["kubernetes.label.app"]) where resource.attributes["kubernetes.label.app"] != nil
-        - set(attributes["k8s_label_k8s_app"], resource.attributes["kubernetes.label.k8s-app"]) where resource.attributes["kubernetes.label.k8s-app"] != nil
-        - set(attributes["k8s_namespace"], resource.attributes["k8s.namespace.name"]) where resource.attributes["k8s.namespace.name"] != nil
-        - set(attributes["k8s_pod_name"], resource.attributes["k8s.pod.name"]) where resource.attributes["k8s.pod.name"] != nil
-        - set(attributes["k8s_pod_uid"], resource.attributes["k8s.pod.uid"]) where resource.attributes["k8s.pod.uid"] != nil
-        - set(attributes["k8s_pod_ip"], resource.attributes["k8s.pod.ip"]) where resource.attributes["k8s.pod.ip"] != nil
-        - set(attributes["k8s_pod_hostname"], resource.attributes["k8s.pod.hostname"]) where resource.attributes["k8s.pod.hostname"] != nil
-        - set(attributes["k8s_pod_start_time"], resource.attributes["k8s.pod.start_time"]) where resource.attributes["k8s.pod.start_time"] != nil
-        - set(attributes["k8s_node_name"], resource.attributes["k8s.node.name"]) where resource.attributes["k8s.node.name"] != nil and resource.attributes["k8s.node.name"] != ""
-        - set(attributes["k8s_node_uid"], resource.attributes["k8s.node.uid"]) where resource.attributes["k8s.node.uid"] != nil
-        - set(attributes["k8s_container_name"], resource.attributes["k8s.container.name"]) where resource.attributes["k8s.container.name"] != nil
-        - set(attributes["k8s_container_restart_count"], resource.attributes["k8s.container.restart_count"]) where resource.attributes["k8s.container.restart_count"] != nil
-        - set(attributes["k8s_container_image_name"], resource.attributes["container.image.name"]) where resource.attributes["container.image.name"] != nil
-        - set(attributes["k8s_container_image_tag"], resource.attributes["container.image.tag"]) where resource.attributes["container.image.tag"] != nil
-        - set(attributes["k8s_deployment_name"], resource.attributes["k8s.deployment.name"]) where resource.attributes["k8s.deployment.name"] != nil
-        - set(attributes["k8s_deployment_uid"], resource.attributes["k8s.deployment.uid"]) where resource.attributes["k8s.deployment.uid"] != nil
-        - set(attributes["k8s_replicaset_name"], resource.attributes["k8s.replicaset.name"]) where resource.attributes["k8s.replicaset.name"] != nil
-        - set(attributes["k8s_replicaset_uid"], resource.attributes["k8s.replicaset.uid"]) where resource.attributes["k8s.replicaset.uid"] != nil
-        - set(attributes["k8s_statefulset_name"], resource.attributes["k8s.statefulset.name"]) where resource.attributes["k8s.statefulset.name"] != nil
-        - set(attributes["k8s_statefulset_uid"], resource.attributes["k8s.statefulset.uid"]) where resource.attributes["k8s.statefulset.uid"] != nil
-        - set(attributes["k8s_daemonset_name"], resource.attributes["k8s.daemonset.name"]) where resource.attributes["k8s.daemonset.name"] != nil
-        - set(attributes["k8s_daemonset_uid"], resource.attributes["k8s.daemonset.uid"]) where resource.attributes["k8s.daemonset.uid"] != nil
-        - set(attributes["k8s_job_name"], resource.attributes["k8s.job.name"]) where resource.attributes["k8s.job.name"] != nil
-        - set(attributes["k8s_job_uid"], resource.attributes["k8s.job.uid"]) where resource.attributes["k8s.job.uid"] != nil
-        - set(attributes["k8s_cronjob_name"], resource.attributes["k8s.cronjob.name"]) where resource.attributes["k8s.cronjob.name"] != nil
-        - set(attributes["k8s_cronjob_uid"], resource.attributes["k8s.cronjob.uid"]) where resource.attributes["k8s.cronjob.uid"] != nil
+{{ include "lm-otel-container.logIdentityStatements" (dict "event" false) | nindent 8 }}
 {{- if .Values.logs.logSourceId }}
         - set(attributes["_lm.logsource_id"], {{ .Values.logs.logSourceId | quote }})
 {{- end }}
@@ -85,9 +61,9 @@ transform/lm_filelog:
 {{- end }}
 
 {{/*
-Prepare Pod-scoped Kubernetes Events for k8sattributes enrichment. The events
-receiver stores involved object data as k8s.object.* resource attributes; for
-Pod events, mirror the object identity into k8s.pod.* before k8sattributes runs.
+Prepare Kubernetes Events for enrichment and filtering. The receiver stores
+the involved object in k8s.object.* resource attributes. Mirror Pod identity
+for k8sattributes, and direct workload object names for workload filters.
 */}}
 {{- define "lm-otel-container.transformLmK8sEventPodAttrs" -}}
 transform/lm_k8s_event_pod_attrs:
@@ -95,16 +71,20 @@ transform/lm_k8s_event_pod_attrs:
   log_statements:
     - context: log
       statements:
-        - set(resource.attributes["k8s.namespace.name"], attributes["k8s.namespace.name"]) where resource.attributes["k8s.object.kind"] == "Pod" and attributes["k8s.namespace.name"] != nil
+        - set(resource.attributes["k8s.namespace.name"], attributes["k8s.namespace.name"]) where attributes["k8s.namespace.name"] != nil
+        - delete_key(resource.attributes, "k8s.namespace.name") where resource.attributes["k8s.namespace.name"] == ""
+{{- range $kind, $attribute := dict "Deployment" "k8s.deployment.name" "StatefulSet" "k8s.statefulset.name" "DaemonSet" "k8s.daemonset.name" "Job" "k8s.job.name" "CronJob" "k8s.cronjob.name" }}
+        - set(resource.attributes["{{ $attribute }}"], resource.attributes["k8s.object.name"]) where resource.attributes["k8s.object.kind"] == "{{ $kind }}" and resource.attributes["k8s.object.name"] != nil
+{{- end }}
         - set(resource.attributes["k8s.pod.name"], resource.attributes["k8s.object.name"]) where resource.attributes["k8s.object.kind"] == "Pod" and resource.attributes["k8s.object.name"] != nil
         - set(resource.attributes["k8s.pod.uid"], resource.attributes["k8s.object.uid"]) where resource.attributes["k8s.object.kind"] == "Pod" and resource.attributes["k8s.object.uid"] != nil
-        - set(resource.attributes["k8s.container.name"], resource.attributes["k8s.object.fieldpath"]) where resource.attributes["k8s.object.kind"] == "Pod" and resource.attributes["k8s.object.fieldpath"] != nil and resource.attributes["k8s.object.fieldpath"] != ""
+        - set(resource.attributes["k8s.container.name"], resource.attributes["k8s.object.fieldpath"]) where resource.attributes["k8s.object.kind"] == "Pod" and resource.attributes["k8s.object.fieldpath"] != nil and IsMatch(resource.attributes["k8s.object.fieldpath"], "^spec\\.containers\\{[^}]+\\}$")
         - replace_pattern(resource.attributes["k8s.container.name"], "^spec\\.containers\\{([^}]*)\\}$", "$1") where resource.attributes["k8s.container.name"] != nil
 {{- end }}
 
 {{/*
-k8seventsreceiver emits event messages as log bodies. Synthesize a filename and
-optional logsource fields for LogicMonitor log ingest compatibility.
+k8seventsreceiver emits event messages as log bodies. Keep the logsource fields
+and expose involved-object identity for non-Pod events.
 */}}
 {{- define "lm-otel-container.transformLmK8sEvents" -}}
 transform/lm_k8s_events:
@@ -113,60 +93,35 @@ transform/lm_k8s_events:
     - context: log
       statements:
         - set(attributes["type"], {{ default "events" .Values.events.type | quote }})
-        - set(attributes["filename"], {{ default "/var/log/kubernetes/events.log" .Values.events.syntheticFilename | quote }})
-        - set(attributes["_filepath"], attributes["filename"]) where attributes["filename"] != nil
+        - delete_key(attributes, "log.file.path")
+        - delete_key(attributes, "log.file.name")
+        - delete_key(attributes, "filename")
+        - delete_key(attributes, "_filepath")
         - set(attributes["_lm.logsource_type"], "logfile")
-        - set(attributes["k8s_cluster_name"], resource.attributes["cluster_name"]) where resource.attributes["cluster_name"] != nil
-        - set(attributes["k8s_collector_name"], resource.attributes["lm.collector.name"]) where resource.attributes["lm.collector.name"] != nil
-        - set(attributes["k8s_app_name"], resource.attributes["kubernetes.label.app.kubernetes.io/name"]) where resource.attributes["kubernetes.label.app.kubernetes.io/name"] != nil
-        - set(attributes["k8s_app_version"], resource.attributes["kubernetes.label.app.kubernetes.io/version"]) where resource.attributes["kubernetes.label.app.kubernetes.io/version"] != nil
-        - set(attributes["k8s_app_instance"], resource.attributes["kubernetes.label.app.kubernetes.io/instance"]) where resource.attributes["kubernetes.label.app.kubernetes.io/instance"] != nil
-        - set(attributes["k8s_otel_name"], resource.attributes["kubernetes.label.opentelemetry.io/name"]) where resource.attributes["kubernetes.label.opentelemetry.io/name"] != nil
-        - set(attributes["k8s_app_component"], resource.attributes["kubernetes.label.app.kubernetes.io/component"]) where resource.attributes["kubernetes.label.app.kubernetes.io/component"] != nil
-        - set(attributes["k8s_app_part_of"], resource.attributes["kubernetes.label.app.kubernetes.io/part-of"]) where resource.attributes["kubernetes.label.app.kubernetes.io/part-of"] != nil
-        - set(attributes["k8s_app_managed_by"], resource.attributes["kubernetes.label.app.kubernetes.io/managed-by"]) where resource.attributes["kubernetes.label.app.kubernetes.io/managed-by"] != nil
-        - set(attributes["k8s_helm_chart"], resource.attributes["kubernetes.label.helm.sh/chart"]) where resource.attributes["kubernetes.label.helm.sh/chart"] != nil
-        - set(attributes["k8s_label_app"], resource.attributes["kubernetes.label.app"]) where resource.attributes["kubernetes.label.app"] != nil
-        - set(attributes["k8s_label_k8s_app"], resource.attributes["kubernetes.label.k8s-app"]) where resource.attributes["kubernetes.label.k8s-app"] != nil
-        - set(attributes["k8s_namespace"], attributes["k8s.namespace.name"]) where attributes["k8s.namespace.name"] != nil
-        - set(attributes["k8s_node_name"], resource.attributes["k8s.node.name"]) where resource.attributes["k8s.node.name"] != nil and resource.attributes["k8s.node.name"] != ""
-        - set(attributes["k8s_node_uid"], resource.attributes["k8s.node.uid"]) where resource.attributes["k8s.node.uid"] != nil
-        - set(attributes["k8s_pod_name"], resource.attributes["k8s.object.name"]) where resource.attributes["k8s.object.kind"] == "Pod" and resource.attributes["k8s.object.name"] != nil
-        - set(attributes["k8s_pod_uid"], resource.attributes["k8s.object.uid"]) where resource.attributes["k8s.object.kind"] == "Pod" and resource.attributes["k8s.object.uid"] != nil
-        - set(attributes["k8s_pod_ip"], resource.attributes["k8s.pod.ip"]) where resource.attributes["k8s.pod.ip"] != nil
-        - set(attributes["k8s_pod_hostname"], resource.attributes["k8s.pod.hostname"]) where resource.attributes["k8s.pod.hostname"] != nil
-        - set(attributes["k8s_pod_start_time"], resource.attributes["k8s.pod.start_time"]) where resource.attributes["k8s.pod.start_time"] != nil
-        - set(attributes["k8s_container_name"], resource.attributes["k8s.object.fieldpath"]) where resource.attributes["k8s.object.kind"] == "Pod" and resource.attributes["k8s.object.fieldpath"] != nil and resource.attributes["k8s.object.fieldpath"] != ""
-        - replace_pattern(attributes["k8s_container_name"], "^spec\\.containers\\{([^}]*)\\}$", "$1") where attributes["k8s_container_name"] != nil
-        - set(attributes["k8s_container_image_name"], resource.attributes["container.image.name"]) where resource.attributes["container.image.name"] != nil
-        - set(attributes["k8s_container_image_tag"], resource.attributes["container.image.tag"]) where resource.attributes["container.image.tag"] != nil
-        - set(attributes["k8s_deployment_name"], resource.attributes["k8s.deployment.name"]) where resource.attributes["k8s.deployment.name"] != nil
-        - set(attributes["k8s_deployment_uid"], resource.attributes["k8s.deployment.uid"]) where resource.attributes["k8s.deployment.uid"] != nil
-        - set(attributes["k8s_replicaset_name"], resource.attributes["k8s.replicaset.name"]) where resource.attributes["k8s.replicaset.name"] != nil
-        - set(attributes["k8s_replicaset_uid"], resource.attributes["k8s.replicaset.uid"]) where resource.attributes["k8s.replicaset.uid"] != nil
-        - set(attributes["k8s_statefulset_name"], resource.attributes["k8s.statefulset.name"]) where resource.attributes["k8s.statefulset.name"] != nil
-        - set(attributes["k8s_statefulset_uid"], resource.attributes["k8s.statefulset.uid"]) where resource.attributes["k8s.statefulset.uid"] != nil
-        - set(attributes["k8s_daemonset_name"], resource.attributes["k8s.daemonset.name"]) where resource.attributes["k8s.daemonset.name"] != nil
-        - set(attributes["k8s_daemonset_uid"], resource.attributes["k8s.daemonset.uid"]) where resource.attributes["k8s.daemonset.uid"] != nil
-        - set(attributes["k8s_job_name"], resource.attributes["k8s.job.name"]) where resource.attributes["k8s.job.name"] != nil
-        - set(attributes["k8s_job_uid"], resource.attributes["k8s.job.uid"]) where resource.attributes["k8s.job.uid"] != nil
-        - set(attributes["k8s_cronjob_name"], resource.attributes["k8s.cronjob.name"]) where resource.attributes["k8s.cronjob.name"] != nil
-        - set(attributes["k8s_cronjob_uid"], resource.attributes["k8s.cronjob.uid"]) where resource.attributes["k8s.cronjob.uid"] != nil
-        - set(attributes["k8s_object_kind"], resource.attributes["k8s.object.kind"]) where resource.attributes["k8s.object.kind"] != nil
-        - set(attributes["k8s_object_name"], resource.attributes["k8s.object.name"]) where resource.attributes["k8s.object.name"] != nil
-        - set(attributes["k8s_object_uid"], resource.attributes["k8s.object.uid"]) where resource.attributes["k8s.object.uid"] != nil
-        - set(attributes["k8s_object_fieldpath"], resource.attributes["k8s.object.fieldpath"]) where resource.attributes["k8s.object.fieldpath"] != nil and resource.attributes["k8s.object.fieldpath"] != ""
-        - set(attributes["k8s_object_api_version"], resource.attributes["k8s.object.api_version"]) where resource.attributes["k8s.object.api_version"] != nil
-        - set(attributes["k8s_object_resource_version"], resource.attributes["k8s.object.resource_version"]) where resource.attributes["k8s.object.resource_version"] != nil
-        - set(attributes["k8s_event_type"], severity_text) where severity_text != ""
-        - set(attributes["k8s_event_name"], attributes["k8s.event.name"]) where attributes["k8s.event.name"] != nil
-        - set(attributes["k8s_event_reason"], attributes["k8s.event.reason"]) where attributes["k8s.event.reason"] != nil
-        - set(attributes["k8s_event_action"], attributes["k8s.event.action"]) where attributes["k8s.event.action"] != nil
-        - set(attributes["k8s_event_start_time"], attributes["k8s.event.start_time"]) where attributes["k8s.event.start_time"] != nil
-        - set(attributes["k8s_event_count"], attributes["k8s.event.count"]) where attributes["k8s.event.count"] != nil
-        - set(attributes["k8s_event_uid"], attributes["k8s.event.uid"]) where attributes["k8s.event.uid"] != nil
-        - set(attributes["k8s_event_reporting_controller"], attributes["k8s.event.reporting_controller"]) where attributes["k8s.event.reporting_controller"] != nil
-        - set(attributes["k8s_event_reporting_instance"], attributes["k8s.event.reporting_instance"]) where attributes["k8s.event.reporting_instance"] != nil
+{{ include "lm-otel-container.logIdentityStatements" (dict "event" true) | nindent 8 }}
+        - delete_key(attributes, "k8s.container.name")
+        - set(attributes["k8s.container.name"], resource.attributes["k8s.object.fieldpath"]) where resource.attributes["k8s.object.kind"] == "Pod" and resource.attributes["k8s.object.fieldpath"] != nil and IsMatch(resource.attributes["k8s.object.fieldpath"], "^spec\\.containers\\{[^}]+\\}$")
+        - replace_pattern(attributes["k8s.container.name"], "^spec\\.containers\\{([^}]+)\\}$", "$1") where attributes["k8s.container.name"] != nil
+        - delete_key(resource.attributes, "container.image.name") where attributes["k8s.container.name"] == nil or resource.attributes["k8s.container.name"] == nil or resource.attributes["k8s.container.name"] != attributes["k8s.container.name"]
+        - delete_key(resource.attributes, "container.image.tag") where attributes["k8s.container.name"] == nil or resource.attributes["k8s.container.name"] == nil or resource.attributes["k8s.container.name"] != attributes["k8s.container.name"]
+        - delete_key(resource.attributes, "k8s.container.name") where attributes["k8s.container.name"] == nil
+        - set(resource.attributes["k8s.container.name"], attributes["k8s.container.name"]) where attributes["k8s.container.name"] != nil
+        - set(attributes["k8s.object.kind"], resource.attributes["k8s.object.kind"]) where resource.attributes["k8s.object.kind"] != nil and resource.attributes["k8s.object.kind"] != "Pod"
+        - set(attributes["k8s.object.name"], resource.attributes["k8s.object.name"]) where resource.attributes["k8s.object.kind"] != nil and resource.attributes["k8s.object.kind"] != "Pod" and resource.attributes["k8s.object.name"] != nil
+        - set(attributes["k8s.object.uid"], resource.attributes["k8s.object.uid"]) where resource.attributes["k8s.object.kind"] != nil and resource.attributes["k8s.object.kind"] != "Pod" and resource.attributes["k8s.object.uid"] != nil
+{{- range $kind, $attribute := dict "Deployment" "k8s.deployment.name" "StatefulSet" "k8s.statefulset.name" "DaemonSet" "k8s.daemonset.name" "Job" "k8s.job.name" "CronJob" "k8s.cronjob.name" }}
+        - delete_key(attributes, "{{ $attribute }}") where resource.attributes["k8s.object.kind"] == "{{ $kind }}" and attributes["{{ $attribute }}"] != nil and attributes["{{ $attribute }}"] == attributes["k8s.object.name"]
+{{- end }}
+        # Serialize the map as JSON so the portal keeps one record-level field.
+        - set(cache["event_details"], ParseJSON("{}"))
+{{- range $field := list "name" "uid" "type" "action" "count" "start_time" "reporting_controller" "reporting_instance" }}
+        - set(cache["event_details"]["{{ $field }}"], attributes["k8s.event.{{ $field }}"]) where attributes["k8s.event.{{ $field }}"] != nil
+{{- end }}
+        - set(cache["event_details"]["type"], severity_text) where cache["event_details"]["type"] == nil and severity_text != ""
+        - set(attributes["k8s.event.details"], String(cache["event_details"]))
+{{- range $field := list "name" "uid" "type" "action" "count" "start_time" "reporting_controller" "reporting_instance" }}
+        - delete_key(attributes, "k8s.event.{{ $field }}") where IsString(attributes["k8s.event.details"]) and cache["event_details"]["{{ $field }}"] != nil
+{{- end }}
 {{- if .Values.events.logSourceId }}
         - set(attributes["_lm.logsource_id"], {{ .Values.events.logSourceId | quote }})
 {{- end }}
