@@ -140,47 +140,46 @@ Output is indented list items under a filterprocessor signal context.
 {{- end }}
 
 {{/*
-Render metric conditions against normalized KSM datapoint attributes. The KSM
-normalizer runs before filter/ksm in the KSM-only cluster metrics pipeline. Agent
-metrics use the resource-scoped helper below because kubeletstats is enriched
-with resource attributes by k8sattributes.
+Render KSM metric conditions against the original datapoint labels. Only kube_
+metrics are matched, preserving the prior normalizer’s scope. Agent metrics use
+the resource-scoped helper because kubeletstats is enriched by k8sattributes.
 */}}
 {{- define "lm-otel-container.filtering.metricDatapointConditions" -}}
 {{- range .Values.filtering.excludeNamespaces }}
-            - 'attributes["k8s.namespace.name"] == {{ . | quote }}'
+            - 'IsMatch(metric.name, "^kube_") and attributes["namespace"] == {{ . | quote }}'
 {{- end }}
 {{- if not (empty .Values.filtering.includeNamespaces) }}
-            - 'attributes["k8s.namespace.name"] != nil and not ({{ include "lm-otel-container.ottlMetricAttrOrEquals" (dict "attr" "k8s.namespace.name" "values" .Values.filtering.includeNamespaces) }})'
+            - 'IsMatch(metric.name, "^kube_") and attributes["namespace"] != nil and not ({{ include "lm-otel-container.ottlMetricAttrOrEquals" (dict "attr" "namespace" "values" .Values.filtering.includeNamespaces) }})'
 {{- end }}
 {{- range .Values.filtering.excludeDeployments }}
-            - 'attributes["k8s.deployment.name"] == {{ . | quote }}'
+            - 'IsMatch(metric.name, "^kube_") and attributes["deployment"] == {{ . | quote }}'
 {{- end }}
 {{- if not (empty .Values.filtering.includeDeployments) }}
-            - 'attributes["k8s.deployment.name"] != nil and not ({{ include "lm-otel-container.ottlMetricAttrOrEquals" (dict "attr" "k8s.deployment.name" "values" .Values.filtering.includeDeployments) }})'
+            - 'IsMatch(metric.name, "^kube_") and attributes["deployment"] != nil and not ({{ include "lm-otel-container.ottlMetricAttrOrEquals" (dict "attr" "deployment" "values" .Values.filtering.includeDeployments) }})'
 {{- end }}
 {{- range .Values.filtering.excludeStatefulSets }}
-            - 'attributes["k8s.statefulset.name"] == {{ . | quote }}'
+            - 'IsMatch(metric.name, "^kube_") and attributes["statefulset"] == {{ . | quote }}'
 {{- end }}
 {{- if not (empty .Values.filtering.includeStatefulSets) }}
-            - 'attributes["k8s.statefulset.name"] != nil and not ({{ include "lm-otel-container.ottlMetricAttrOrEquals" (dict "attr" "k8s.statefulset.name" "values" .Values.filtering.includeStatefulSets) }})'
+            - 'IsMatch(metric.name, "^kube_") and attributes["statefulset"] != nil and not ({{ include "lm-otel-container.ottlMetricAttrOrEquals" (dict "attr" "statefulset" "values" .Values.filtering.includeStatefulSets) }})'
 {{- end }}
 {{- range .Values.filtering.excludeDaemonSets }}
-            - 'attributes["k8s.daemonset.name"] == {{ . | quote }}'
+            - 'IsMatch(metric.name, "^kube_") and attributes["daemonset"] == {{ . | quote }}'
 {{- end }}
 {{- if not (empty .Values.filtering.includeDaemonSets) }}
-            - 'attributes["k8s.daemonset.name"] != nil and not ({{ include "lm-otel-container.ottlMetricAttrOrEquals" (dict "attr" "k8s.daemonset.name" "values" .Values.filtering.includeDaemonSets) }})'
+            - 'IsMatch(metric.name, "^kube_") and attributes["daemonset"] != nil and not ({{ include "lm-otel-container.ottlMetricAttrOrEquals" (dict "attr" "daemonset" "values" .Values.filtering.includeDaemonSets) }})'
 {{- end }}
 {{- range .Values.filtering.excludeJobs }}
-            - 'attributes["k8s.job.name"] == {{ . | quote }}'
+            - 'IsMatch(metric.name, "^kube_") and attributes["job_name"] == {{ . | quote }}'
 {{- end }}
 {{- if not (empty .Values.filtering.includeJobs) }}
-            - 'attributes["k8s.job.name"] != nil and not ({{ include "lm-otel-container.ottlMetricAttrOrEquals" (dict "attr" "k8s.job.name" "values" .Values.filtering.includeJobs) }})'
+            - 'IsMatch(metric.name, "^kube_") and attributes["job_name"] != nil and not ({{ include "lm-otel-container.ottlMetricAttrOrEquals" (dict "attr" "job_name" "values" .Values.filtering.includeJobs) }})'
 {{- end }}
 {{- range .Values.filtering.excludeCronJobs }}
-            - 'attributes["k8s.cronjob.name"] == {{ . | quote }}'
+            - 'IsMatch(metric.name, "^kube_") and attributes["cronjob"] == {{ . | quote }}'
 {{- end }}
 {{- if not (empty .Values.filtering.includeCronJobs) }}
-            - 'attributes["k8s.cronjob.name"] != nil and not ({{ include "lm-otel-container.ottlMetricAttrOrEquals" (dict "attr" "k8s.cronjob.name" "values" .Values.filtering.includeCronJobs) }})'
+            - 'IsMatch(metric.name, "^kube_") and attributes["cronjob"] != nil and not ({{ include "lm-otel-container.ottlMetricAttrOrEquals" (dict "attr" "cronjob" "values" .Values.filtering.includeCronJobs) }})'
 {{- end }}
 {{- end }}
 
@@ -197,9 +196,8 @@ Metric-name OTTL conditions (metrics.datapoint context only).
 {{- end }}
 
 {{/*
-Render the KSM-only filter. KSM labels are normalized at datapoint scope, while
-the shared filter/main remains resource-scoped for non-KSM metrics, logs, and
-traces.
+Render the KSM-only filter against raw datapoint labels. The shared filter/main
+remains resource-scoped for non-KSM metrics, logs, and traces.
 */}}
 {{- define "lm-otel-container.filtering.filterKsmProcessor" -}}
 {{- if eq (include "lm-otel-container.filtering.hasMetricsFilter" .) "true" }}

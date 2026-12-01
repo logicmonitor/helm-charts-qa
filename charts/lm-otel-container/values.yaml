@@ -364,9 +364,7 @@ kube-state-metrics:
   resources: {}
 
 # Attribute-based filtering via the OpenTelemetry filter processor. KSM runs in
-# its own metrics pipeline without k8sattributes, retaining raw KSM labels and
-# adding datapoint-scoped normalized k8s.* attributes for development-time
-# comparison. Control-plane cluster metrics, kubeletstats agent metrics, logs,
+# its own metrics pipeline without k8sattributes, retaining raw KSM labels. Control-plane cluster metrics, kubeletstats agent metrics, logs,
 # and traces continue to use resource attributes after k8sattributes. Exclude
 # drops matches; a non-empty include list drops records that have the attribute
 # set but are not in the list. Do not set both include and exclude for the same
