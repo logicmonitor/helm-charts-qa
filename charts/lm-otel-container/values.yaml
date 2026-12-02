@@ -146,6 +146,9 @@ clusterIdentity:
 # Required when clusterIdentity.mode is explicit; optional when mode is cloudAuto
 clusterName: ""
 
+# Optional environment, added to every signal as deployment.environment.name.
+environment: ""
+
 auth:
   bearerToken: ""
   existingSecret: ""
@@ -308,8 +311,54 @@ kube-state-metrics:
   image:
     registry: registry.k8s.io
     repository: kube-state-metrics/kube-state-metrics
-    tag: "v2.17.0"
+    tag: "v2.18.0"
     pullPolicy: IfNotPresent
+  # Preserve the chart's baseline collectors and enable the additional
+  # service-account and RBAC resources available in our cluster setup.
+  collectors:
+    - certificatesigningrequests
+    - configmaps
+    - cronjobs
+    - daemonsets
+    - deployments
+    - endpointslices
+    - horizontalpodautoscalers
+    - ingresses
+    - jobs
+    - leases
+    - limitranges
+    - mutatingwebhookconfigurations
+    - namespaces
+    - networkpolicies
+    - nodes
+    - persistentvolumeclaims
+    - persistentvolumes
+    - poddisruptionbudgets
+    - pods
+    - replicasets
+    - replicationcontrollers
+    - resourcequotas
+    - secrets
+    - services
+    - statefulsets
+    - storageclasses
+    - validatingwebhookconfigurations
+    - volumeattachments
+    - serviceaccounts
+    - roles
+    - rolebindings
+    - clusterroles
+    - clusterrolebindings
+  metricLabelsAllowlist:
+    - "pods=[app.kubernetes.io/instance,app.kubernetes.io/name]"
+  rbac:
+    extraRules:
+      - apiGroups: [""]
+        resources: ["serviceaccounts"]
+        verbs: ["list", "watch"]
+      - apiGroups: ["rbac.authorization.k8s.io"]
+        resources: ["rolebindings"]
+        verbs: ["list", "watch"]
   # https://github.com/kubernetes/kube-state-metrics/blob/main/docs/developer/cli-arguments.md
   extraArgs: []
   resources: {}

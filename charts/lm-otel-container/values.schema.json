@@ -28,6 +28,9 @@
     "clusterName": {
       "type": "string"
     },
+    "environment": {
+      "type": "string"
+    },
     "clusterIdentity": {
       "type": "object",
       "required": [
