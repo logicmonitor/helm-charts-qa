@@ -146,6 +146,9 @@ clusterIdentity:
 # Required when clusterIdentity.mode is explicit; optional when mode is cloudAuto
 clusterName: ""
 
+# Optional environment, added to every signal as deployment.environment.name.
+environment: ""
+
 auth:
   bearerToken: ""
   existingSecret: ""
