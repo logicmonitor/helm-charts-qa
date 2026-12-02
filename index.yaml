@@ -25500,6 +25500,29 @@ entries:
   lm-otel-container:
   - apiVersion: v2
     appVersion: 0.149.0
+    created: "2026-12-02T06:49:19.795341137Z"
+    dependencies:
+    - condition: ksm.bundled.enabled
+      name: kube-state-metrics
+      repository: https://prometheus-community.github.io/helm-charts
+      version: 7.2.2
+    description: OpenTelemetry Collectors for Kubernetes metrics export to LogicMonitor
+      via OTLP/HTTP
+    digest: f4c837e04bde2a222c668914c4f28d9a4939eb4ddbb5e0cbb1f2a696fa99fe25
+    keywords:
+    - opentelemetry
+    - kubernetes
+    - metrics
+    - logicmonitor
+    maintainers:
+    - name: logicmonitor
+    name: lm-otel-container
+    type: application
+    urls:
+    - https://github.com/logicmonitor/helm-charts-qa/releases/download/lm-otel-container-0.1.0-rc08/lm-otel-container-0.1.0-rc08.tgz
+    version: 0.1.0-rc08
+  - apiVersion: v2
+    appVersion: 0.149.0
     created: "2026-11-03T05:24:04.35571127Z"
     dependencies:
     - condition: ksm.bundled.enabled
@@ -25975,4 +25998,4 @@ entries:
     urls:
     - https://github.com/logicmonitor/helm-charts-qa/releases/download/releasemanager-0.3.0/releasemanager-0.3.0.tgz
     version: 0.3.0
-generated: "2026-12-02T06:44:29.639421232Z"
+generated: "2026-12-02T06:49:19.801281829Z"
