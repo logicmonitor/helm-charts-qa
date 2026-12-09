@@ -31,8 +31,20 @@ data:
         endpoint: https://${env:K8S_NODE_IP}:10250
         insecure_skip_verify: true
         collection_interval: {{ .Values.agent.collectionInterval }}
+        k8s_api_config:
+          auth_type: serviceAccount
+        metrics:
+          k8s.pod.cpu_limit_utilization:
+            enabled: true
+          k8s.pod.cpu.node.utilization:
+            enabled: true
+          k8s.pod.memory_limit_utilization:
+            enabled: true
+          k8s.pod.memory.node.utilization:
+            enabled: true
         metric_groups:
           {{- toYaml .Values.agent.metricGroups | nindent 10 }}
+        node: ${env:K8S_NODE_NAME}
 {{- if $hasLogsPipeline }}
 
       # filelogreceiver collects container logs from the node (hostPath mounted).
