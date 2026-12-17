@@ -33,7 +33,6 @@ annotations: {}
 
 env:
   # Cap glibc malloc arenas to limit memory held by freed-but-unreturned heap.
-  # Remove or override to restore glibc defaults.
   MALLOC_ARENA_MAX: "2"
 
 resources:
