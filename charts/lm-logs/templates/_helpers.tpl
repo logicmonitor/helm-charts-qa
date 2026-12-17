@@ -313,7 +313,8 @@ ENV['LM_ACCOUNT'] → global.account → lm_company_name
     @type {{ $bufType }}
 
     {{- if eq $bufType "file" }}
-    path {{ .context.Values.fluent.buffer.file.path | default "/fluentd/buffer/lm-logs" }}
+    {{- $basePath := .context.Values.fluent.buffer.file.path | default "/fluentd/buffer/lm-logs" | trimSuffix "/" }}
+    path {{ if .buffer_suffix }}{{ printf "%s/%s" $basePath .buffer_suffix }}{{ else }}{{ $basePath }}{{ end }}
     flush_interval {{ .context.Values.fluent.buffer.file.flush_interval | default "1s" }}
     chunk_limit_size {{ .context.Values.fluent.buffer.file.chunk_limit_size | default "8m" }}
     flush_thread_count {{ .context.Values.fluent.buffer.file.flush_thread_count | default "8" }}
