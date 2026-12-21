@@ -84,7 +84,7 @@ events:
   namespaces: [""]
   logSourceId: ""
   logSourceName: "k8s-events"
-  syntheticFilename: "/var/log/kubernetes/events.log" # Deprecated: no longer sent in event metadata.
+  syntheticFilename: "/var/log/kubernetes/events.log"  # Deprecated: no longer sent in event metadata.
 
 # Enable OTLP trace ingestion on the Cluster StatefulSet.
 # Supported with collector.type: otel-collector-contrib or lm-otel. Applications
