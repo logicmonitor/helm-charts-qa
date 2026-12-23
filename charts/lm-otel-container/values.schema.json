@@ -26,9 +26,17 @@
       }
     },
     "clusterName": {
-      "type": "string"
+      "type": "string",
+      "description": "Deprecated alias for k8s.cluster.name"
     },
     "environment": {
+      "type": "string",
+      "description": "Deprecated alias for deployment.environment.name"
+    },
+    "k8s.cluster.name": {
+      "type": "string"
+    },
+    "deployment.environment.name": {
       "type": "string"
     },
     "clusterIdentity": {
@@ -187,12 +195,6 @@
         "enabled": {
           "type": "boolean"
         },
-        "type": {
-          "type": "string",
-          "enum": [
-            "logs"
-          ]
-        },
         "logType": {
           "type": "string",
           "enum": [
@@ -280,12 +282,6 @@
         "enabled": {
           "type": "boolean"
         },
-        "type": {
-          "type": "string",
-          "enum": [
-            "events"
-          ]
-        },
         "namespaces": {
           "type": "array",
           "items": {
@@ -296,9 +292,6 @@
           "type": "string"
         },
         "logSourceName": {
-          "type": "string"
-        },
-        "syntheticFilename": {
           "type": "string"
         }
       }
@@ -447,14 +440,6 @@
           "type": "array",
           "items": { "type": "string", "minLength": 1 }
         },
-        "includeResources": {
-          "type": "array",
-          "items": { "type": "string", "minLength": 1 }
-        },
-        "excludeResources": {
-          "type": "array",
-          "items": { "type": "string", "minLength": 1 }
-        },
         "includeMetrics": {
           "type": "array",
           "items": { "type": "string", "minLength": 1 }
@@ -534,14 +519,9 @@
         ]
       },
       "then": {
-        "properties": {
-          "clusterName": {
-            "type": "string",
-            "minLength": 1
-          }
-        },
-        "required": [
-          "clusterName"
+        "anyOf": [
+          { "required": ["k8s.cluster.name"], "properties": { "k8s.cluster.name": { "type": "string", "minLength": 1 } } },
+          { "required": ["clusterName"], "properties": { "clusterName": { "type": "string", "minLength": 1 } } }
         ]
       }
     }

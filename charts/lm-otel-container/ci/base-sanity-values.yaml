@@ -1,5 +1,5 @@
 portalName: "testportal"
-clusterName: "ci-test-cluster"
+"k8s.cluster.name": "ci-test-cluster"
 clusterIdentity:
   mode: explicit
 

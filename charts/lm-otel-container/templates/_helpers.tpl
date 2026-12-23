@@ -8,11 +8,20 @@ lm-otel-container
 {{/*
 Create a default fully qualified app name.
 */}}
+{{- define "lm-otel-container.clusterName" -}}
+{{- default (default "" .Values.clusterName) (index .Values "k8s.cluster.name") -}}
+{{- end -}}
+
+{{- define "lm-otel-container.environment" -}}
+{{- default (default "" .Values.environment) (index .Values "deployment.environment.name") -}}
+{{- end -}}
+
 {{- define "lm-otel-container.fullname" -}}
+{{- $clusterName := include "lm-otel-container.clusterName" . -}}
 {{- if .Values.fullnameOverride }}
 {{- .Values.fullnameOverride | trunc 63 | trimSuffix "-" }}
-{{- else if and .Values.clusterName (eq .Values.clusterIdentity.mode "explicit") }}
-{{- .Values.clusterName | trunc 63 | trimSuffix "-" }}
+{{- else if and $clusterName (eq .Values.clusterIdentity.mode "explicit") }}
+{{- $clusterName | trunc 63 | trimSuffix "-" }}
 {{- else }}
 {{- printf "%s-%s" .Release.Name (include "lm-otel-container.name" .) | trunc 63 | trimSuffix "-" }}
 {{- end }}
@@ -157,8 +166,8 @@ Fail fast validation - invoked from templates/validate.yaml
 {{- fail "lm-otel-container: provide auth.bearerToken or auth.existingSecret" }}
 {{- end }}
 {{- if eq .Values.clusterIdentity.mode "explicit" }}
-{{- if not .Values.clusterName }}
-{{- fail "lm-otel-container: clusterName is required when clusterIdentity.mode is explicit" }}
+{{- if not (include "lm-otel-container.clusterName" .) }}
+{{- fail "lm-otel-container: k8s.cluster.name (or legacy clusterName) is required when clusterIdentity.mode is explicit" }}
 {{- end }}
 {{- end }}
 {{- if and .Values.ksm.url .Values.ksm.bundled.enabled }}
@@ -377,7 +386,7 @@ config YAML via ${env:...} substitution.
 - name: LOGICMONITOR_OTEL_VERSION
   value: {{ .Values.otel.lmOtelVersion | quote }}
 - name: CLUSTER_NAME
-  value: {{ .Values.clusterName | quote }}
+  value: {{ include "lm-otel-container.clusterName" . | quote }}
 - name: K8S_LOG_LEVEL
   value: {{ .Values.otel.logLevel | quote }}
 {{- if eq .Values.collector.type "lm-otel" }}

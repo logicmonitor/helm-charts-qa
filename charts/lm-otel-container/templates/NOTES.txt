@@ -5,7 +5,7 @@
 
 3. Cluster identity mode: {{ .Values.clusterIdentity.mode }}
 {{- if eq .Values.clusterIdentity.mode "explicit" }}
-   cluster_name comes from clusterName={{ .Values.clusterName | quote }}
+   cluster_name comes from k8s.cluster.name={{ include "lm-otel-container.clusterName" . | quote }}
 {{- else }}
    cluster_name is derived at runtime via resourcedetection + transform (and optional fallbackClusterName).
    Validate exported metrics contain resource attribute cluster_name after deploy — cloudAuto needs cloud metadata endpoints.
@@ -23,7 +23,7 @@
    External: {{ .Values.ksm.url }}
 {{- else }}
    Bundled sub-chart service: {{ include "lm-otel-container.ksmScrapeTarget" . }}
-   Mirror filtering.includeNamespaces / filtering.includeResources into kube-state-metrics.namespaces / kube-state-metrics.resources when tightening Layer 1 emission.
+   Configure kube-state-metrics.namespaces / kube-state-metrics.resources directly when tightening Layer 1 emission.
 {{- end }}
 
 6. OpenTelemetry Collector health checks (cluster Service): {{ include "lm-otel-container.fullname" . }}-cluster:13133

@@ -44,7 +44,7 @@ transform/lm_filelog:
   log_statements:
     - context: log
       statements:
-        - set(attributes["type"], {{ default "logs" .Values.logs.type | quote }})
+        - set(attributes["type"], "logs")
         - set(attributes["logtype"], {{ default "container_logs" .Values.logs.logType | quote }})
         - delete_key(attributes, "log.file.path")
         - delete_key(attributes, "log.file.name")
@@ -92,7 +92,7 @@ transform/lm_k8s_events:
   log_statements:
     - context: log
       statements:
-        - set(attributes["type"], {{ default "events" .Values.events.type | quote }})
+        - set(attributes["type"], "events")
         - delete_key(attributes, "log.file.path")
         - delete_key(attributes, "log.file.name")
         - delete_key(attributes, "filename")

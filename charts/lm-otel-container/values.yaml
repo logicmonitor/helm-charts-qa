@@ -55,7 +55,6 @@ otel:
 # you need to force a specific LogicMonitor logsource mapping.
 logs:
   enabled: false
-  type: logs
   logType: container_logs          # pod_logs | container_logs
   startAt: end                     # beginning | end
   # Extra filelog exclude globs. The chart always excludes its own agent and
@@ -78,13 +77,11 @@ logs:
 # logSourceId/logSourceName are optional in k8s mode.
 events:
   enabled: false
-  type: events
   # k8seventsreceiver uses an empty string to watch all namespaces. Rendering
   # this explicitly also overrides the lm-otel image's generated default config.
   namespaces: [""]
   logSourceId: ""
   logSourceName: "k8s-events"
-  syntheticFilename: "/var/log/kubernetes/events.log"  # Deprecated: no longer sent in event metadata.
 
 # Enable OTLP trace ingestion on the Cluster StatefulSet.
 # Supported with collector.type: otel-collector-contrib or lm-otel. Applications
@@ -143,11 +140,12 @@ clusterIdentity:
     timeout: 5s
   fallbackClusterName: ""
 
-# Required when clusterIdentity.mode is explicit; optional when mode is cloudAuto
-clusterName: ""
-
-# Optional deployment environment, added to every signal as deployment.environment.name.
-environment: ""
+# OpenTelemetry resource attributes. The cluster name is required in explicit
+# mode; environment is optional. Legacy clusterName and environment inputs are
+# accepted for compatibility. A non-empty OTel-named value takes precedence.
+# For --set, escape dots in these literal keys: k8s\.cluster\.name=...
+"k8s.cluster.name": ""
+"deployment.environment.name": ""
 
 auth:
   bearerToken: ""
@@ -298,8 +296,6 @@ ksm:
   bundled:
     enabled: true
   scrapeInterval: 30s
-  # Deprecated: use kube-state-metrics.extraArgs for bundled KSM CLI flags.
-  extraArgs: []
 
 # Sub-chart values (Helm requires this top-level key; gated by ksm.bundled.enabled).
 kube-state-metrics:
@@ -374,10 +370,6 @@ kube-state-metrics:
 filtering:
   includeNamespaces: []
   excludeNamespaces: []
-  # Unused by collector templates today; mirror into kube-state-metrics when
-  # tightening Layer-1 KSM emission (see NOTES.txt).
-  includeResources: []
-  excludeResources: []
   includeMetrics: []
   excludeMetrics: []
   includeDeployments: []

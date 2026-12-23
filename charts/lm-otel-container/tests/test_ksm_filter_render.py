@@ -6,7 +6,7 @@ from pathlib import Path
 
 CHART = Path(__file__).resolve().parent.parent
 BASE = ["helm", "template", "ksm-filter-test", str(CHART),
-        "--set", "portalName=example", "--set", "clusterName=test",
+        "--set", "portalName=example", "--set", r"k8s\.cluster\.name=test",
         "--set", "auth.existingSecret=test", "--set", "logs.enabled=true",
         "--set", "events.enabled=true"]
 
