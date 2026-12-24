@@ -25353,6 +25353,20 @@ entries:
   lm-logs:
   - apiVersion: v2
     appVersion: 1.4.0
+    created: "2026-12-24T06:23:56.176046825Z"
+    description: A Helm chart for sending k8s logs to Logic Monitor
+    digest: 91df5a42403df3270e91a0996e8c543c6315551aed3aad7ba0be207a4c3fab72
+    home: https://logicmonitor.github.io/helm-charts-qa
+    icon: https://logicmonitor.github.io/helm-charts-qa/lm_logo.png
+    maintainers:
+    - email: dev@logicmonitor.com
+      name: LogicMonitor
+    name: lm-logs
+    urls:
+    - https://github.com/logicmonitor/helm-charts-qa/releases/download/lm-logs-1.2.1-rc01/lm-logs-1.2.1-rc01.tgz
+    version: 1.2.1-rc01
+  - apiVersion: v2
+    appVersion: 1.4.0
     created: "2026-05-06T08:50:05.020956131Z"
     description: A Helm chart for sending k8s logs to Logic Monitor
     digest: 91aa669d42ee745aff35478dfcdb6d29c2b317c89b81530f45e4b824de04c681
@@ -26206,4 +26220,4 @@ entries:
     urls:
     - https://github.com/logicmonitor/helm-charts-qa/releases/download/releasemanager-0.3.0/releasemanager-0.3.0.tgz
     version: 0.3.0
-generated: "2026-12-24T05:40:49.713913801Z"
+generated: "2026-12-24T06:23:56.17974704Z"
