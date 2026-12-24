@@ -1,4 +1,4 @@
-{{- if .Values.agent.enabled }}
+{{- if and .Values.agent.enabled (not .Values.operatorFramework.enabled) }}
 {{- $supportsSignalExport := or (eq .Values.collector.type "lm-otel") (eq .Values.collector.type "otel-collector-contrib") }}
 {{- $hasLogsPipeline := and .Values.logs.enabled $supportsSignalExport }}
 apiVersion: apps/v1

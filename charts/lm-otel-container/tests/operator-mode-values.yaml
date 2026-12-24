@@ -1,0 +1,15 @@
+# Kept out of ci/ because ct install would deploy the operator image in kind
+# before it is published.
+operatorFramework:
+  enabled: true
+collector:
+  type: lm-otel
+clusterName: "ci-test-cluster"
+environment: "ci"
+global:
+  accessID: "ci-access-id"
+  accessKey: "ci-access-key"
+  account: "testportal"
+ksm:
+  bundled:
+    enabled: false

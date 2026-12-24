@@ -2,7 +2,7 @@
 Cluster StatefulSet. The cluster collector is intentionally StatefulSet-only so
 lm-otel collector registration can use stable ordinal-based names.
 */}}
-{{- if and .Values.clusterCollector.enabled (or .Values.ksm.url .Values.ksm.bundled.enabled) }}
+{{- if and .Values.clusterCollector.enabled (or .Values.ksm.url .Values.ksm.bundled.enabled) (not .Values.operatorFramework.enabled) }}
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:

@@ -1,0 +1,92 @@
+{{- if .Values.operatorFramework.enabled }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ include "lm-otel-container.operator.name" . }}
+  labels:
+    {{- include "lm-otel-container.operator.labels" . | nindent 4 }}
+---
+# Cluster-wide: the LMOtelCluster resource, read-only inventory and discovery,
+# and the cluster-scoped RBAC the collectors and kube-state-metrics need.
+# escalate and bind let the operator create those collector roles without
+# holding every permission in them itself.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ include "lm-otel-container.operator.name" . }}
+  labels:
+    {{- include "lm-otel-container.operator.labels" . | nindent 4 }}
+rules:
+  - apiGroups: ["logicmonitor.com"]
+    resources: ["lmotelclusters", "lmotelclusters/status"]
+    verbs: ["get", "list", "watch", "create", "update", "patch"]
+  - apiGroups: [""]
+    resources: ["namespaces", "nodes", "pods", "services", "endpoints"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "statefulsets", "daemonsets", "replicasets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["batch"]
+    resources: ["jobs", "cronjobs"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["discovery.k8s.io"]
+    resources: ["endpointslices"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["monitoring.coreos.com"]
+    resources: ["servicemonitors", "podmonitors"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources: ["clusterroles", "clusterrolebindings"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete", "escalate", "bind"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ include "lm-otel-container.operator.name" . }}
+  labels:
+    {{- include "lm-otel-container.operator.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ include "lm-otel-container.operator.name" . }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "lm-otel-container.operator.name" . }}
+    namespace: {{ .Release.Namespace }}
+---
+# Release namespace: every workload the operator applies lives here.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ include "lm-otel-container.operator.name" . }}
+  labels:
+    {{- include "lm-otel-container.operator.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps", "secrets", "services", "serviceaccounts"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["apps"]
+    resources: ["daemonsets", "statefulsets", "deployments"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources: ["roles", "rolebindings"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete", "escalate", "bind"]
+  - apiGroups: ["opentelemetry.io"]
+    resources: ["instrumentations"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ include "lm-otel-container.operator.name" . }}
+  labels:
+    {{- include "lm-otel-container.operator.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ include "lm-otel-container.operator.name" . }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "lm-otel-container.operator.name" . }}
+    namespace: {{ .Release.Namespace }}
+{{- end }}

@@ -1,7 +1,7 @@
 # Optional override for resource names (must be DNS-1123 compliant)
 fullnameOverride: ""
 
-# Required: LogicMonitor portal subdomain (e.g. "mycompany" -> mycompany.logicmonitor.com)
+# Required unless global.account is set: LogicMonitor portal subdomain (e.g. "mycompany" -> mycompany.logicmonitor.com)
 portalName: ""
 
 # Base domain appended to portalName. Override for GovCloud or other environments.
@@ -417,5 +417,42 @@ serviceAccount:
 rbac:
   create: true
 
+# LMv1 API token, using the same keys as the argus, lmotel, and lm-container
+# charts. Create it in the portal under Settings > Users & Roles > LMv1 API
+# Tokens. Required when operatorFramework.enabled is true.
+global:
+  accessID: ""
+  accessKey: ""
+  # Portal subdomain. Used when portalName is empty.
+  account: ""
+  # Pre-created Secret with keys accessID, accessKey, and account. When set,
+  # the chart does not create a credentials Secret from the values above.
+  userDefinedSecret: ""
+
+# Operator mode installs only the LMOtelCluster CRD and the LogicMonitor
+# operator. The operator pulls desired state from the portal with the LMv1
+# token above and applies the collectors itself, so Helm does not render the
+# DaemonSet, StatefulSet, collector ConfigMaps, bearer Secret, or collector
+# RBAC. Set ksm.bundled.enabled to false; the operator installs
+# kube-state-metrics when the portal configuration asks for it.
 operatorFramework:
   enabled: false
+  image:
+    repository: logicmonitor/lm-otel-operator
+    tag: "0.1.0"
+    pullPolicy: IfNotPresent
+  # Portal REST base URL. Empty uses https://<account>.<portalDomain>/santaba/rest
+  backendURL: ""
+  pollInterval: 30s
+  logLevel: info
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  priorityClassName: ""

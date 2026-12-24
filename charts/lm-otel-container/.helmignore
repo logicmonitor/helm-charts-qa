@@ -13,6 +13,7 @@
 prompt.md
 uploads/
 docs/
+tests/
 
 # Local validation artifacts
 backups/

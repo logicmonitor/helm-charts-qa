@@ -109,7 +109,7 @@ Kept for internal use by partial templates; new config blocks use
 ${env:LOGICMONITOR_ACCOUNT} and ${env:LOGICMONITOR_DOMAIN} directly.
 */}}
 {{- define "lm-otel-container.metricsEndpoint" -}}
-{{- printf "https://%s.%s/rest/api/v1/metrics" .Values.portalName (.Values.portalDomain | default "logicmonitor.com") }}
+{{- printf "https://%s.%s/rest/api/v1/metrics" (include "lm-otel-container.account" .) (.Values.portalDomain | default "logicmonitor.com") }}
 {{- end }}
 
 {{/*
@@ -154,9 +154,41 @@ Cluster collector is StatefulSet-only, so registration uses the stable pod ordin
 Fail fast validation - invoked from templates/validate.yaml
 */}}
 {{- define "lm-otel-container.validateRequiredValues" -}}
-{{- if not .Values.portalName }}
-{{- fail "lm-otel-container: portalName is required" }}
+{{- if not (include "lm-otel-container.account" .) }}
+{{- fail "lm-otel-container: portalName or global.account is required" }}
 {{- end }}
+{{- if .Values.operatorFramework.enabled }}
+{{- include "lm-otel-container.validateOperatorValues" . }}
+{{- else }}
+{{- include "lm-otel-container.validateCollectorValues" . }}
+{{- end }}
+{{- end }}
+
+{{/*
+Operator mode: the operator owns the collectors, so only the values it needs
+to start and authenticate are checked here.
+*/}}
+{{- define "lm-otel-container.validateOperatorValues" -}}
+{{- if not .Values.clusterName }}
+{{- fail "lm-otel-container: clusterName is required when operatorFramework.enabled is true" }}
+{{- end }}
+{{- if not .Values.global.userDefinedSecret }}
+{{- if not (and .Values.global.accessID .Values.global.accessKey) }}
+{{- fail "lm-otel-container: operatorFramework.enabled requires global.accessID and global.accessKey, or global.userDefinedSecret" }}
+{{- end }}
+{{- end }}
+{{- if ne .Values.collector.type "lm-otel" }}
+{{- fail "lm-otel-container: operatorFramework.enabled requires collector.type: lm-otel" }}
+{{- end }}
+{{- if .Values.ksm.bundled.enabled }}
+{{- fail "lm-otel-container: set ksm.bundled.enabled to false when operatorFramework.enabled is true; the operator installs kube-state-metrics" }}
+{{- end }}
+{{- if not .Values.operatorFramework.image.repository }}
+{{- fail "lm-otel-container: operatorFramework.image.repository is required" }}
+{{- end }}
+{{- end }}
+
+{{- define "lm-otel-container.validateCollectorValues" -}}
 {{- $hasToken := and .Values.auth.bearerToken (ne .Values.auth.bearerToken "") }}
 {{- $hasExisting := and .Values.auth.existingSecret (ne .Values.auth.existingSecret "") }}
 {{- if and $hasToken $hasExisting }}
@@ -289,7 +321,40 @@ connection context.
 Resolved LogicMonitor portal subdomain (portalName).
 */}}
 {{- define "lm-otel-container.account" -}}
-{{- .Values.portalName }}
+{{- .Values.portalName | default .Values.global.account }}
+{{- end }}
+
+{{- define "lm-otel-container.operator.name" -}}
+{{- printf "%s-operator" (include "lm-otel-container.fullname" .) | trunc 63 | trimSuffix "-" }}
+{{- end }}
+
+{{- define "lm-otel-container.operator.labels" -}}
+{{ include "lm-otel-container.labels" . }}
+app.kubernetes.io/component: operator
+{{- end }}
+
+{{- define "lm-otel-container.operator.selectorLabels" -}}
+{{ include "lm-otel-container.selectorLabels" . }}
+app.kubernetes.io/component: operator
+{{- end }}
+
+{{/*
+Secret holding the LMv1 API token (keys accessID, accessKey, account).
+*/}}
+{{- define "lm-otel-container.credentialsSecretName" -}}
+{{- if .Values.global.userDefinedSecret }}
+{{- .Values.global.userDefinedSecret }}
+{{- else }}
+{{- printf "%s-lm-credentials" (include "lm-otel-container.fullname" .) | trunc 63 | trimSuffix "-" }}
+{{- end }}
+{{- end }}
+
+{{- define "lm-otel-container.operator.backendURL" -}}
+{{- if .Values.operatorFramework.backendURL }}
+{{- .Values.operatorFramework.backendURL }}
+{{- else }}
+{{- printf "https://%s.%s/santaba/rest" (include "lm-otel-container.account" .) (.Values.portalDomain | default "logicmonitor.com") }}
+{{- end }}
 {{- end }}
 
 {{/*

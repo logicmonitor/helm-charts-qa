@@ -1,4 +1,4 @@
-{{- if .Values.agent.enabled }}
+{{- if and .Values.agent.enabled (not .Values.operatorFramework.enabled) }}
 {{- $hasMetricsFilter := eq (include "lm-otel-container.filtering.hasMetricsFilter" .) "true" }}
 {{- $hasLogsFilter := eq (include "lm-otel-container.filtering.hasLogsFilter" .) "true" }}
 {{- $isLmOtel := eq .Values.collector.type "lm-otel" }}

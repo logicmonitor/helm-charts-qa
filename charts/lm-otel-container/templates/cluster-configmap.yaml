@@ -1,4 +1,4 @@
-{{- if and .Values.clusterCollector.enabled (or .Values.ksm.url .Values.ksm.bundled.enabled) }}
+{{- if and .Values.clusterCollector.enabled (or .Values.ksm.url .Values.ksm.bundled.enabled) (not .Values.operatorFramework.enabled) }}
 {{- $hasMetricsFilter := eq (include "lm-otel-container.filtering.hasMetricsFilter" .) "true" }}
 {{- $hasLogsFilter := eq (include "lm-otel-container.filtering.hasLogsFilter" .) "true" }}
 {{- $hasClusterPlatformMetrics := or .Values.collectorMetrics.enabled (and .Values.controlPlaneMonitoring.enabled .Values.controlPlaneMonitoring.components.controlPlane.enabled (or .Values.controlPlaneMonitoring.components.controlPlane.apiserver .Values.controlPlaneMonitoring.components.controlPlane.scheduler .Values.controlPlaneMonitoring.components.controlPlane.controllerManager .Values.controlPlaneMonitoring.components.controlPlane.etcd)) (and .Values.controlPlaneMonitoring.enabled .Values.controlPlaneMonitoring.components.coredns.enabled) (and .Values.controlPlaneMonitoring.enabled .Values.controlPlaneMonitoring.components.kubeProxy.enabled) }}

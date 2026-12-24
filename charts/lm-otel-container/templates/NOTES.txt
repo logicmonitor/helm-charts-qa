@@ -1,4 +1,17 @@
 1. Thank you for installing {{ .Chart.Name }} {{ .Chart.Version }}.
+{{- if .Values.operatorFramework.enabled }}
+
+2. Operator mode. Helm installed the LMOtelCluster CRD and the LogicMonitor operator only.
+   Collectors start after you finish the Kubernetes onboarding wizard in the portal:
+   https://{{ include "lm-otel-container.account" . }}.{{ .Values.portalDomain | default "logicmonitor.com" }}/santaba/uiv4/kubernetes/clusters
+
+3. Cluster: {{ .Values.clusterName }}{{ with .Values.environment }}, environment: {{ . }}{{ end }}
+   The operator authenticates with the LMv1 API token in Secret {{ include "lm-otel-container.credentialsSecretName" . }}.
+
+4. Check the operator and the cluster resource it writes:
+   kubectl -n {{ .Release.Namespace }} rollout status deploy/{{ include "lm-otel-container.operator.name" . }}
+   kubectl get lmotelclusters
+{{- else }}
 
 2. LogicMonitor OTLP metrics endpoint:
    {{ include "lm-otel-container.metricsEndpoint" . }}
@@ -28,4 +41,5 @@
 
 6. OpenTelemetry Collector health checks (cluster Service): {{ include "lm-otel-container.fullname" . }}-cluster:13133
 
-7. Operator readiness: configs are split per role (agent vs clusterCollector). operatorFramework.enabled is reserved for a future OpenTelemetry Operator migration.
+7. Operator mode: set operatorFramework.enabled=true to install the LogicMonitor operator instead, which applies these collectors from the portal configuration.
+{{- end }}

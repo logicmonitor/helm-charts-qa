@@ -8,8 +8,36 @@
   "properties": {
     "portalName": {
       "type": "string",
-      "minLength": 1,
-      "description": "LogicMonitor portal subdomain"
+      "description": "LogicMonitor portal subdomain. Required unless global.account is set."
+    },
+    "global": {
+      "type": "object",
+      "properties": {
+        "accessID": { "type": "string" },
+        "accessKey": { "type": "string" },
+        "account": { "type": "string" },
+        "userDefinedSecret": { "type": "string" }
+      }
+    },
+    "operatorFramework": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "image": {
+          "type": "object",
+          "properties": {
+            "repository": { "type": "string" },
+            "tag": { "type": "string" },
+            "pullPolicy": {
+              "type": "string",
+              "enum": ["Always", "IfNotPresent", "Never"]
+            }
+          }
+        },
+        "backendURL": { "type": "string" },
+        "pollInterval": { "type": "string", "pattern": "^[0-9]+(ms|s|m|h)$" },
+        "logLevel": { "type": "string", "enum": ["debug", "info", "warn", "error"] }
+      }
     },
     "portalDomain": {
       "type": "string",

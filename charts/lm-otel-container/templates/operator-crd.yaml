@@ -1,0 +1,246 @@
+{{- if .Values.operatorFramework.enabled }}
+{{- $dimensions := list "Namespaces" "Resources" "Metrics" "Deployments" "StatefulSets" "DaemonSets" "Jobs" "CronJobs" }}
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: lmotelclusters.logicmonitor.com
+  labels:
+    {{- include "lm-otel-container.labels" . | nindent 4 }}
+spec:
+  group: logicmonitor.com
+  scope: Cluster
+  names:
+    kind: LMOtelCluster
+    listKind: LMOtelClusterList
+    plural: lmotelclusters
+    singular: lmotelcluster
+    shortNames:
+      - lmoc
+  versions:
+    - name: v1
+      served: true
+      storage: true
+      subresources:
+        status: {}
+      additionalPrinterColumns:
+        - name: Cluster
+          type: string
+          jsonPath: .spec.clusterName
+        - name: Environment
+          type: string
+          jsonPath: .spec.environment
+        - name: Phase
+          type: string
+          jsonPath: .status.phase
+        - name: Desired
+          type: integer
+          jsonPath: .spec.revision
+        - name: Observed
+          type: integer
+          jsonPath: .status.observedRevision
+        - name: Age
+          type: date
+          jsonPath: .metadata.creationTimestamp
+      schema:
+        openAPIV3Schema:
+          type: object
+          description: Desired collector configuration for one Kubernetes cluster, written by the LogicMonitor operator from the portal.
+          properties:
+            apiVersion:
+              type: string
+            kind:
+              type: string
+            metadata:
+              type: object
+            spec:
+              type: object
+              required:
+                - clusterName
+                - account
+              properties:
+                clusterName:
+                  type: string
+                  pattern: "^[A-Za-z0-9._-]+$"
+                environment:
+                  type: string
+                account:
+                  type: string
+                portalDomain:
+                  type: string
+                collectorType:
+                  type: string
+                  enum:
+                    - lm-otel
+                revision:
+                  type: integer
+                  minimum: 0
+                paused:
+                  type: boolean
+                components:
+                  type: object
+                  properties:
+                    {{- range list "nodeCollector" "clusterReceiver" "ksm" "events" "logs" "hostMetrics" "prometheus" "obi" "instrumentation" "openCost" "traces" "controlPlane" "collectorMetrics" "debug" }}
+                    {{ . }}:
+                      type: boolean
+                    {{- end }}
+                collection:
+                  type: object
+                  properties:
+                    interval:
+                      type: string
+                    ksmInterval:
+                      type: string
+                    logStartAt:
+                      type: string
+                      enum:
+                        - beginning
+                        - end
+                    logLevel:
+                      type: string
+                      enum:
+                        - info
+                        - debug
+                exporter:
+                  type: object
+                  properties:
+                    endpoint:
+                      type: string
+                    secretName:
+                      type: string
+                    secretKey:
+                      type: string
+                    compression:
+                      type: string
+                    timeout:
+                      type: string
+                    queueSize:
+                      type: integer
+                resources:
+                  type: object
+                  properties:
+                    cpuRequest:
+                      type: string
+                    cpuLimit:
+                      type: string
+                    memoryRequest:
+                      type: string
+                    memoryLimit:
+                      type: string
+                filtering:
+                  type: object
+                  properties:
+                    {{- range $dimensions }}
+                    include{{ . }}:
+                      type: array
+                      items:
+                        type: string
+                        minLength: 1
+                    exclude{{ . }}:
+                      type: array
+                      items:
+                        type: string
+                        minLength: 1
+                    {{- end }}
+                    applyTo:
+                      type: object
+                      properties:
+                        metrics:
+                          type: boolean
+                        logs:
+                          type: boolean
+                        traces:
+                          type: boolean
+                  x-kubernetes-validations:
+                    {{- range $dimensions }}
+                    - rule: "!(has(self.include{{ . }}) && size(self.include{{ . }}) > 0 && has(self.exclude{{ . }}) && size(self.exclude{{ . }}) > 0)"
+                      message: "set include{{ . }} or exclude{{ . }}, not both"
+                    {{- end }}
+                instrumentation:
+                  type: object
+                  properties:
+                    namespace:
+                      type: string
+                    languages:
+                      type: array
+                      items:
+                        type: string
+                        enum:
+                          - java
+                          - nodejs
+                          - python
+                          - dotnet
+                          - go
+                    samplingPercentage:
+                      type: integer
+                      minimum: 0
+                      maximum: 100
+                    restartAuthorized:
+                      type: boolean
+                obi:
+                  type: object
+                  properties:
+                    privilegedApproved:
+                      type: boolean
+                    image:
+                      type: string
+                openCostPrometheus:
+                  type: string
+                approvedTargets:
+                  type: array
+                  items:
+                    type: object
+                    x-kubernetes-preserve-unknown-fields: true
+                advancedYAML:
+                  type: string
+            status:
+              type: object
+              properties:
+                phase:
+                  type: string
+                  enum:
+                    - Pending
+                    - Applying
+                    - Ready
+                    - Degraded
+                    - Paused
+                    - Failed
+                message:
+                  type: string
+                operatorVersion:
+                  type: string
+                chartVersion:
+                  type: string
+                kubernetesVersion:
+                  type: string
+                observedRevision:
+                  type: integer
+                configHash:
+                  type: string
+                lastSyncTime:
+                  type: string
+                  format: date-time
+                inventory:
+                  type: object
+                  properties:
+                    nodes:
+                      type: integer
+                    namespaces:
+                      type: integer
+                    workloads:
+                      type: integer
+                components:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      name:
+                        type: string
+                      health:
+                        type: string
+                      installed:
+                        type: boolean
+                      version:
+                        type: string
+                      message:
+                        type: string
+{{- end }}
