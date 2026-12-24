@@ -1,7 +1,7 @@
 # OpenShift overlay for bundled KSM and container log collection.
 # Install with `--namespace "$NAMESPACE"`. Pass namespace-dependent log
 # values to Helm on the command line.
-# Supply portalName, clusterName, and auth.existingSecret in your private
+# Supply portalName, k8s.cluster.name, and auth.existingSecret in your private
 # customer values file; do not put bearer-token data here.
 
 kube-state-metrics:

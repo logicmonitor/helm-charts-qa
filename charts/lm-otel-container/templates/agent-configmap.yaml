@@ -104,10 +104,10 @@ data:
       resource/cluster:
         attributes:
           - key: cluster_name
-            value: {{ .Values.clusterName | quote }}
+            value: {{ include "lm-otel-container.clusterName" . | quote }}
             action: upsert
           - key: k8s.cluster.name
-            value: {{ .Values.clusterName | quote }}
+            value: {{ include "lm-otel-container.clusterName" . | quote }}
             action: upsert
 {{- end }}
 
@@ -118,9 +118,9 @@ data:
           - key: lm.collector.name
             value: "${env:CLUSTER_NAME}_agent_${env:K8S_NODE_NAME}"
             action: upsert
-{{- if .Values.environment }}
+{{- if (include "lm-otel-container.environment" .) }}
           - key: deployment.environment.name
-            value: {{ .Values.environment | quote }}
+            value: {{ include "lm-otel-container.environment" . | quote }}
             action: upsert
 {{- end }}
 
@@ -197,7 +197,7 @@ data:
 {{- end }}
 {{- if $hasLogsPipeline }}
 
-      # Required for LogicMonitor log ingest: map log.file.path → filename and attach LM logsource fields.
+      # Attach searchable identity and LM logsource fields, then remove file paths.
 {{ include "lm-otel-container.transformLmFilelog" . | nindent 6 }}
 {{- end }}
 
@@ -282,6 +282,9 @@ data:
 {{- if eq .Values.clusterIdentity.mode "cloudAuto" }}
             - resourcedetection/cloud
             - transform/clusteridentity
+{{- if .Values.clusterIdentity.fallbackClusterName }}
+            - resource/fallback
+{{- end }}
 {{- else }}
             - resource/cluster
 {{- end }}
