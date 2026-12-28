@@ -92,6 +92,14 @@ spec:
                   optional: true
             - name: LOGICMONITOR_OTEL_NAMESPACE
               value: {{ include "lmutil.release.namespace" . }}
+            # DaemonSet pod names change on restart. Register the collector by
+            # node name so the LM device stays the same across restarts.
+            - name: LOGICMONITOR_OTEL_NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+            - name: LOGICMONITOR_OTEL_WORKLOAD_KIND
+              value: DaemonSet
             {{- if .Values.global.userDefinedSecret }}
             - name: HTTPS_PROXY
               valueFrom:
