@@ -25907,6 +25907,25 @@ entries:
   lmotel:
   - apiVersion: v2
     appVersion: v2.0.10
+    created: "2026-12-28T10:47:09.437274837Z"
+    dependencies:
+    - name: lmutil
+      repository: https://logicmonitor.github.io/helm-charts-qa
+      version: 0.1.6
+    description: Logicmonitor's distribution of OpenTelemetry Collector
+    digest: f27d538621233879a2b32013975fef92830bd689fd59a6bd1ab592992c1eac2b
+    home: https://logicmonitor.github.io/helm-charts-qa
+    icon: https://logicmonitor.github.io/helm-charts-qa/lm_logo.png
+    kubeVersion: '>= 1.14.0-0'
+    maintainers:
+    - email: lmotel@logicmonitor.com
+      name: LogicMonitor
+    name: lmotel
+    urls:
+    - https://github.com/logicmonitor/helm-charts-qa/releases/download/lmotel-1.10.2-rc01/lmotel-1.10.2-rc01.tgz
+    version: 1.10.2-rc01
+  - apiVersion: v2
+    appVersion: v2.0.10
     created: "2026-11-18T10:58:28.804455215Z"
     dependencies:
     - name: lmutil
@@ -26220,4 +26239,4 @@ entries:
     urls:
     - https://github.com/logicmonitor/helm-charts-qa/releases/download/releasemanager-0.3.0/releasemanager-0.3.0.tgz
     version: 0.3.0
-generated: "2026-12-24T06:23:56.17974704Z"
+generated: "2026-12-28T10:47:09.441786622Z"
